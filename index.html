@@ -1,0 +1,879 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AxTronDrums</title>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Orbitron', sans-serif;
+      background: url('images/background.png') no-repeat center center fixed;
+      background-size: cover;
+      color: #eee;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      height: auto;
+      margin: 0;
+      transform: scale(0.5);
+      transform-origin: top center;
+      overflow-y: auto;
+    }
+    h1 {
+      font-size: 2.5rem;
+      color: #0f0;
+      text-shadow: 0 0 10px #0f0, 0 0 20px #0f0;
+    }
+    button {
+      padding: 10px;
+      background: #111;
+      color: white;
+      border: 1px solid #4caf50;
+      cursor: pointer;
+      margin-bottom: 10px;
+      box-shadow: 0 0 10px #0f0;
+    }
+    .container, .iframe-container {
+      position: relative;
+      padding: 20px;
+      border-radius: 12px;
+      box-shadow: 0 0 20px #0f0 inset;
+      overflow: hidden;
+      width: 122.2vw;
+      height: 700px;
+      margin-bottom: 20px;
+    }
+
+    .AcidPower {
+      position: relative;
+      padding: 20px;
+      border-radius: 12px;
+      box-shadow: 0 0 20px #0f0 inset;
+      overflow: hidden;
+      width: 122.2vw;
+      height: 700px;
+      margin-bottom: 20px;
+    }
+
+    .grid {
+      display: flex;
+      gap: 10px;
+      margin-top: 10px;
+      max-width: max-content;
+    }
+    .column {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .pad-img {
+      width: 64px;
+      height: 64px;
+      cursor: pointer;
+      transition: opacity 0.2s;
+      opacity: 0.4;
+    }
+    .pad-img.active {
+      opacity: 1;
+      filter: drop-shadow(0 0 5px #0f0);
+    }
+    .bpm-control, .volume-control, .filter-control {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin: 10px;
+      color: #0f0;
+    }
+    input[type=range] {
+      -webkit-appearance: none;
+      width: 150px;
+      height: 10px;
+      background: #222;
+      outline: none;
+      border-radius: 5px;
+      box-shadow: 0 0 5px #0f0;
+    }
+    input[type=range]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #0f0;
+      cursor: pointer;
+      box-shadow: 0 0 10px #0f0;
+    }
+    input[type=range]::-moz-range-thumb {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #0f0;
+      cursor: pointer;
+      box-shadow: 0 0 10px #0f0;
+    }
+    .alien-svg {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      width: 100px;
+      filter: drop-shadow(0 0 15px lime);
+    }
+    .pitch-controls {
+      display: flex;
+      justify-content: start;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 20px;
+      margin-bottom: 10px;
+      max-width: 90vw;
+    }
+    .pitch-slider {
+      width: 100px;
+    }
+    .iframe-container iframe {
+      width: 100%;
+      height: 100%;
+      border: none;
+    }
+
+    .LFOFROMHELL {
+      width: 100%;
+      height: 100%;
+      border: none;
+    }
+
+
+    @media screen and (max-width: 768px) {
+      body {
+        transform: scale(0.4);
+      }
+    }
+  </style>
+</head>
+<body>
+  <h1>AxTronDrums</h1>
+  <div class="bpm-control">
+    <label for="bpmRange">BPM:</label>
+    <input type="range" id="bpmRange" min="60" max="1000" value="138">
+    <span id="bpmDisplay">138</span>
+  </div>
+  <div class="volume-control">
+    <label for="masterVolume">Master Volume:</label>
+    <input type="range" id="masterVolume" min="0" max="1" step="0.01" value="1">
+  </div>
+  <div class="filter-control">
+    <label for="filterKnob">Filter Frequency:</label>
+    <input type="range" id="filterKnob" min="1" max="10000" value="10">
+    <label for="filterType">Type:</label>
+    <select id="filterType">
+      <option value="lowpass">Low Pass</option>
+      <option value="highpass">High Pass</option>
+    </select>
+  </div>
+  <button onclick="togglePlay()">▶️ Play / Stop</button>
+  <div class="pitch-controls" id="pitchControls"></div>
+
+  <div class="container">
+    <img src="images/alien.svg" class="alien-svg" alt="Alien" />
+    <div class="grid" id="grid"></div>
+  </div>
+
+  <div class="iframe-container">
+    <iframe src="https://typatone.com" allow="autoplay"></iframe>
+  </div>
+
+  <div class="LFOFROMHELL">
+    <script>
+      document.addEventListener("DOMContentLoaded", function() {
+
+var audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+var osc = audioCtx.createOscillator();
+osc.type = 'sine';
+osc.frequency.value = 440;
+osc.start();
+osc.connect(audioCtx.destination);
+
+var audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+var osc = audioCtx.createOscillator();
+osc.type = 'sine';
+osc.frequency.value = 440;
+osc.start();
+osc.connect(audioCtx.destination);
+
+var lfo = audioCtx.createOscillator();
+lfo.type = 'sine';
+lfo.frequency.value = 1;
+lfo.start();
+
+var lfoGain = audioCtx.createGain();
+lfoGain.gain.value = 100;
+lfo.connect(lfoGain);
+lfoGain.connect(osc.frequency);
+
+var attack = audioCtx.createGain();
+attack.gain.value = 0;
+osc.connect(attack);
+attack.connect(audioCtx.destination);
+
+var decay = audioCtx.createGain();
+decay.gain.value = 0;
+osc.connect(decay);
+decay.connect(audioCtx.destination);
+
+var attackTime = 0.1;
+var decayTime = 0.1;
+
+var now = audioCtx.currentTime;
+attack.gain.cancelScheduledValues(now);
+attack.gain.setValueAtTime(0, now);
+attack.gain.linearRampToValueAtTime(1, now + attackTime);
+decay.gain.cancelScheduledValues(now);
+decay.gain.setValueAtTime(1, now);
+decay.gain.linearRampToValueAtTime(0, now + attackTime + decayTime);
+
+var audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+var osc = audioCtx.createOscillator();
+osc.type = 'sine';
+osc.frequency.value = 440;
+osc.start();
+osc.connect(audioCtx.destination);
+
+var lfo = audioCtx.createOscillator();
+lfo.type = 'sine';
+lfo.frequency.value = 1;
+lfo.start();
+
+var lfoGain = audioCtx.createGain();
+lfoGain.gain.value = 100;
+lfo.connect(lfoGain);
+lfoGain.connect(osc.frequency);
+
+var attack = audioCtx.createGain();
+attack.gain.value = 0;
+osc.connect(attack);
+attack.connect(audioCtx.destination);
+
+var decay = audioCtx.createGain();
+decay.gain.value = 0;
+osc.connect(decay);
+decay.connect(audioCtx.destination);
+
+var attackTime = 0.1;
+var decayTime = 0.1;
+
+var now = audioCtx.currentTime;
+attack.gain.cancelScheduledValues(now);
+attack.gain.setValueAtTime(0, now);
+attack.gain.linearRampToValueAtTime(1, now + attackTime);
+decay.gain.cancelScheduledValues(now);
+decay.gain.setValueAtTime(1, now);
+decay.gain.linearRampToValueAtTime(0, now + attackTime + decayTime);
+
+var play = document.createElement('button');
+play.innerHTML = 'Play';
+play.onclick = function() {
+osc.start();
+};
+document.body.appendChild(play);
+
+var pause = document.createElement('button');
+pause.innerHTML = 'Pause';
+pause.onclick = function() {
+osc.stop();
+};
+document.body.appendChild(pause);
+
+var audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+var osc = audioCtx.createOscillator();
+osc.type = 'sine';
+osc.frequency.value = 440;
+osc.start();
+osc.connect(audioCtx.destination);
+
+var lfo = audioCtx.createOscillator();
+lfo.type = 'sine';
+lfo.frequency.value = 1;
+lfo.start();
+
+var lfoGain = audioCtx.createGain();
+lfoGain.gain.value = 100;
+lfo.connect(lfoGain);
+lfoGain.connect(osc.frequency);
+
+var attack = audioCtx.createGain();
+attack.gain.value = 0;
+osc.connect(attack);
+attack.connect(audioCtx.destination);
+
+var decay = audioCtx.createGain();
+decay.gain.value = 0;
+osc.connect(decay);
+decay.connect(audioCtx.destination);
+
+var attackTime = 0.1;
+var decayTime = 0.1;
+
+var now = audioCtx.currentTime;
+attack.gain.cancelScheduledValues(now);
+attack.gain.setValueAtTime(0, now);
+attack.gain.linearRampToValueAtTime(1, now + attackTime);
+decay.gain.cancelScheduledValues(now);
+decay.gain.setValueAtTime(1, now);
+decay.gain.linearRampToValueAtTime(0, now + attackTime + decayTime);
+
+var play = document.createElement('button');
+play.innerHTML = 'Play';
+play.onclick = function() {
+osc.start();
+};
+document.body.appendChild(play);
+
+var pause = document.createElement('button');
+pause.innerHTML = 'Pause';
+pause.onclick = function() {
+osc.stop();
+};
+document.body.appendChild(pause);
+
+var lfoKnob = document.createElement('input');
+lfoKnob.type = 'range';
+lfoKnob.min = 0;
+lfoKnob.max = 100;
+lfoKnob.value = 100;
+lfoKnob.oninput = function() {
+lfoGain.gain.value = lfoKnob.value;
+};
+document.body.appendChild(lfoKnob);
+
+var attackKnob = document.createElement('input');
+attackKnob.type = 'range';
+attackKnob.min = 0;
+attackKnob.max = 1;
+attackKnob.value = 0.1;
+attackKnob.oninput = function() {
+attackTime = attackKnob.value;
+};
+document.body.appendChild(attackKnob);
+
+var decayKnob = document.createElement('input');
+decayKnob.type = 'range';
+decayKnob.min = 0;
+decayKnob.max = 1;
+decayKnob.value = 0.1;
+decayKnob.oninput = function() {
+decayTime = decayKnob.value;
+};
+document.body.appendChild(decayKnob);
+
+var rateKnob = document.createElement('input');
+rateKnob.type = 'range';
+rateKnob.min = 0;
+rateKnob.max = 1000;
+rateKnob.value = 440;
+rateKnob.oninput = function() {
+osc.frequency.value = rateKnob.value;
+};
+document.body.appendChild(rateKnob);
+
+var timeKnob = document.createElement('input');
+timeKnob.type = 'range';
+timeKnob.min = 0;
+timeKnob.max = 1000;
+timeKnob.value = 1;
+timeKnob.oninput = function() {
+lfo.frequency.value = timeKnob.value;
+};
+document.body.appendChild(timeKnob);
+});
+      </script>
+  
+  <script>
+    let BPM = 1;
+    let INTERVAL = (60 / BPM) * 1000;
+    const NUM_POSITIONS = 32;
+    const NUM_ELEMENTS = 10;
+
+    const grid = document.getElementById('grid');
+    let isPlaying = false;
+    let step = 0;
+    let intervalId = null;
+
+    const pads = [];
+    const pitchValues = Array(NUM_ELEMENTS).fill(1);
+    const masterVolume = document.getElementById('masterVolume');
+
+    const bpmRange = document.getElementById('bpmRange');
+    const bpmDisplay = document.getElementById('bpmDisplay');
+
+    bpmRange.addEventListener('input', () => {
+      BPM = parseInt(bpmRange.value);
+      bpmDisplay.textContent = BPM;
+      INTERVAL = (60 / BPM) * 1000;
+      if (isPlaying) {
+        clearInterval(intervalId);
+        intervalId = setInterval(playStep, INTERVAL);
+      }
+    });
+
+    const pitchControls = document.getElementById('pitchControls');
+    for (let i = 0; i < NUM_ELEMENTS; i++) {
+      const slider = document.createElement('input');
+      slider.type = 'range';
+      slider.min = 0.5;
+      slider.max = 10.0;
+      slider.step = 0.01;
+      slider.value = 1.0;
+      slider.className = 'pitch-slider';
+      slider.oninput = (e) => {
+        pitchValues[i] = parseFloat(e.target.value);
+      };
+      pitchControls.appendChild(slider);
+    }
+
+    for (let i = 0; i < NUM_POSITIONS; i++) {
+      const col = document.createElement('div');
+      col.classList.add('column');
+      pads[i] = [];
+
+      for (let j = 0; j < NUM_ELEMENTS; j++) {
+        const img = document.createElement('img');
+        img.src = `images/sample${j + 1}.png`;
+        img.className = 'pad-img';
+        img.onclick = () => {
+          img.classList.toggle('active');
+          pads[i][j] = !pads[i][j];
+        }; 
+        pads[i][j] = false;
+        col.appendChild(img);
+      }
+      grid.appendChild(col);
+    }
+
+    function playStep() {
+      for (let i = 0; i < NUM_ELEMENTS; i++) {
+        if (pads[step][i]) {
+          const audio = new Audio(`samples/sample${i + 1}.wav`);
+          audio.playbackRate = pitchValues[i];
+          audio.volume = parseFloat(masterVolume.value);
+          audio.play();
+        }
+      }
+      step = (step + 1) % NUM_POSITIONS;
+    }
+
+    function togglePlay() {
+      if (!isPlaying) {
+        intervalId = setInterval(playStep, INTERVAL);
+        isPlaying = true;
+      } else {
+        clearInterval(intervalId);
+        isPlaying = false;
+        step = 0;
+      }
+    }
+  </script>
+<div class="AcidPower">
+
+      <script>
+      document.addEventListener("DOMContentLoaded", function() {
+
+var audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+var osc = audioCtx.createOscillator();
+var gainNode = audioCtx.createGain();
+var fmOsc = audioCtx.createOscillator();
+var fmGainNode = audioCtx.createGain();
+
+osc.type = 'sine';
+osc.frequency.value = 440;
+osc.connect(gainNode);
+
+fmOsc.type = 'sine';
+fmOsc.frequency.value = 0;
+fmOsc.connect(fmGainNode);
+fmGainNode.connect(osc.frequency);
+
+gainNode.connect(audioCtx.destination);
+
+osc.start();
+fmOsc.start();
+
+var knob = document.createElement('input');
+knob.type = 'range';
+knob.min = 0;
+knob.max = 1000;
+knob.value = 440;
+knob.oninput = function() {
+osc.frequency.value = this.value;
+}
+document.body.appendChild(knob);
+
+var waveType = document.createElement('select');
+var sine = document.createElement('option');
+sine.value = 'sine';
+sine.innerHTML = 'sine';
+var square = document.createElement('option');
+square.value = 'square';
+square.innerHTML = 'square';
+var sawtooth = document.createElement('option');
+sawtooth.value = 'sawtooth';
+sawtooth.innerHTML = 'sawtooth';
+var triangle = document.createElement('option');
+triangle.value = 'triangle';
+triangle.innerHTML = 'triangle';
+waveType.appendChild(sine);
+waveType.appendChild(square);
+waveType.appendChild(sawtooth);
+waveType.appendChild(triangle);
+waveType.onchange = function() {
+osc.type = this.value;
+}
+document.body.appendChild(waveType);
+
+var reverb = document.createElement('input');
+reverb.type = 'range';
+reverb.min = 0;
+reverb.max = 1000;
+reverb.value = 0;
+reverb.oninput = function() {
+fmOsc.frequency.value = this.value;
+}
+document.body.appendChild(reverb);
+
+var roomSize = document.createElement('input');
+roomSize.type = 'range';
+roomSize.min = 0;
+roomSize.max = 1000;
+roomSize.value = 0;
+roomSize.oninput = function() {
+fmGainNode.gain.value = this.value;
+}
+document.body.appendChild(roomSize);
+
+var time = document.createElement('input');
+time.type = 'range';
+time.min = 0;
+time.max = 1000;
+time.value = 0;
+time.oninput = function() {
+osc.detune.value = this.value;
+}
+document.body.appendChild(time);
+
+var canvas = document.createElement('canvas');
+canvas.width = window.innerWidth;
+canvas.height = window.innerHeight;
+document.body.appendChild(canvas);
+var canvasCtx = canvas.getContext('2d');
+var analyser = audioCtx.createAnalyser();
+analyser.fftSize = 2048;
+var bufferLength = analyser.frequencyBinCount;
+var dataArray = new Uint8Array(bufferLength);
+analyser.getByteTimeDomainData(dataArray);
+gainNode.connect(analyser);
+function draw() {
+drawVisual = requestAnimationFrame(draw);
+analyser.getByteTimeDomainData(dataArray);
+canvasCtx.fillStyle = 'rgb(200, 200, 200)';
+canvasCtx.fillRect(0, 0, canvas.width, canvas.height);
+canvasCtx.lineWidth = 2;
+canvasCtx.strokeStyle = 'rgb(0, 0, 0)';
+canvasCtx.beginPath();
+var sliceWidth = canvas.width * 1.0 / bufferLength;
+var x = 0;
+for (var i = 0; i < bufferLength; i++) {
+  var v = dataArray[i] / 128.0;
+  var y = v * canvas.height / 2;
+  if (i === 0) {
+    canvasCtx.moveTo(x, y);
+  } else {
+    canvasCtx.lineTo(x, y);
+  }
+  x += sliceWidth;
+}
+canvasCtx.lineTo(canvas.width, canvas.height / 2);
+canvasCtx.stroke();
+}
+draw();
+
+var play = document.createElement('button');
+play.innerHTML = 'Play';
+play.onclick = function() {
+audioCtx.resume();
+}
+document.body.appendChild(play);
+var pause = document.createElement('button');
+pause.innerHTML = 'Pause';
+pause.onclick = function() {
+audioCtx.suspend();
+}
+document.body.appendChild(pause);
+
+document.body.style.display = 'flex';
+document.body.style.flexDirection = 'column';
+document.body.style.alignItems = 'center';
+document.body.style.justifyContent = 'center';
+
+canvas.style.width = '50%';
+canvas.style.height = '50%';
+
+var knobName = document.createElement('div');
+knobName.innerHTML = 'Frequency';
+document.body.appendChild(knobName);
+var waveTypeName = document.createElement('div');
+waveTypeName.innerHTML = 'Wave Type';
+document.body.appendChild(waveTypeName);
+var reverbName = document.createElement('div');
+reverbName.innerHTML = 'Reverb';
+document.body.appendChild(reverbName);
+var roomSizeName = document.createElement('div');
+roomSizeName.innerHTML = 'Room Size';
+document.body.appendChild(roomSizeName);
+var timeName = document.createElement('div');
+timeName.innerHTML = 'Time';
+document.body.appendChild(timeName);
+
+knobName.style.position = 'absolute';
+knobName.style.left = '200';
+knobName.style.top = '5';
+waveTypeName.style.position = 'absolute';
+waveTypeName.style.left = '200';
+waveTypeName.style.top = '25';
+reverbName.style.position = 'absolute';
+reverbName.style.left = '200';
+reverbName.style.top = '45';
+roomSizeName.style.position = 'absolute';
+roomSizeName.style.left = '200';
+roomSizeName.style.top = '65';
+timeName.style.position = 'absolute';
+timeName.style.left = '200';
+timeName.style.top = '85';
+
+document.body.style.backgroundImage = 'url'('images/background.png');
+document.body.style.backgroundSize = 'cover';
+
+var title = document.createElement('div');
+title.innerHTML = 'AxT';
+title.style.fontSize = '50px';
+title.style.fontWeight = 'bold';
+title.style.color = 'white';
+document.body.appendChild(title);
+
+title.style.position = 'absolute';
+title.style.top = '0';
+title.style.left = '0';
+
+title.style.zIndex = '-1';
+
+document.body.style.paddingTop = '100px';
+
+knobName.style.paddingTop = '100px';
+waveTypeName.style.paddingTop = '100px';
+reverbName.style.paddingTop = '100px';
+roomSizeName.style.paddingTop = '100px';
+timeName.style.paddingTop = '100px';
+
+knobName.style.color = 'white';
+knobName.style.textShadow = '0 0 10px green';
+waveTypeName.style.color = 'white';
+waveTypeName.style.textShadow = '0 0 10px green';
+reverbName.style.color = 'white';
+reverbName.style.textShadow = '0 0 10px green';
+roomSizeName.style.color = 'white';
+roomSizeName.style.textShadow = '0 0 10px green';
+timeName.style.color = 'white';
+timeName.style.textShadow = '0 0 10px green';
+
+knobName.style.fontFamily = 'Impact';
+waveTypeName.style.fontFamily = 'Impact';
+reverbName.style.fontFamily = 'Impact';
+roomSizeName.style.fontFamily = 'Impact';
+timeName.style.fontFamily = 'Impact';
+
+knobName.style.outline = 'black';
+waveTypeName.style.outline = 'black';
+reverbName.style.outline = 'black';
+roomSizeName.style.outline = 'black';
+timeName.style.outline = 'black';
+
+title.style.textShadow = '0 0 10px green';
+
+title.style.animation = 'glow 1s ease-in-out infinite alternate';
+
+title.style.animation = 'move 1s ease-in-out infinite alternate';
+
+title.style.animation = 'shake 1s ease-in-out infinite alternate';
+
+title.style.fontFamily = 'Impact';
+
+var div3 = document.createElement('div');
+var ms20PitchOctave = document.createElement('input');
+ms20PitchOctave.type = 'range';
+ms20PitchOctave.min = 0;
+ms20PitchOctave.max = 1000;
+ms20PitchOctave.value = 0;
+ms20PitchOctave.oninput = function() {
+osc.frequency.value = this.value;
+}
+var ms20Bend = document.createElement('input');
+ms20Bend.type = 'range';
+ms20Bend.min = 0;
+ms20Bend.max = 1000;
+ms20Bend.value = 0;
+ms20Bend.oninput = function() {
+fmOsc.frequency.value = this.value;
+}
+var ms20Time = document.createElement('input');
+ms20Time.type = 'range';
+ms20Time.min = 0;
+ms20Time.max = 1000;
+ms20Time.value = 0;
+ms20Time.oninput = function() {
+osc.detune.value = this.value;
+}
+div3.appendChild(ms20PitchOctave);
+div3.appendChild(ms20Bend);
+div3.appendChild(ms20Time);
+document.body.appendChild(div3);
+});
+      </script>
+ 
+    </div>
+
+    <div class="audiosample">
+  <!-- Text-to-Speech Tool with Modulação Avançada -->
+<div id="tts-container" style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; max-width: 600px; margin: 40px auto; text-align: center; font-family: Arial;">
+  <input type="text" id="textToSpeech" placeholder="Digite um texto para ouvir" style="padding: 10px; font-size: 16px;" />
+  <button id="textToSpeechButton" style="padding: 10px; font-size: 16px;">Converter em voz</button>
+
+  <!-- Knobs -->
+  <label for="volume">Volume</label>
+  <input type="range" id="volume" min="0" max="3" step="0.01" value="1" />
+
+  <label for="speed">Velocidade</label>
+  <input type="range" id="speed" min="0.1" max="3" step="0.1" value="1" />
+
+  <label for="pitch">Tom (Pitch)</label>
+  <input type="range" id="pitch" min="0" max="7" step="0.1" value="1" />
+
+  <!-- Efeitos de Modulação -->
+  <label for="filterFrequency">Frequência do Filtro</label>
+  <input type="range" id="filterFrequency" min="20" max="2000" step="10" value="1000" />
+
+  <label for="delayTime">Tempo de Delay (ms)</label>
+  <input type="range" id="delayTime" min="0" max="5000" step="10" value="0" />
+
+  <label for="chorusDepth">Profundidade do Chorus</label>
+  <input type="range" id="chorusDepth" min="0" max="5" step="0.1" value="0" />
+
+  <label for="reverbTime">Tempo de Reverb</label>
+  <input type="range" id="reverbTime" min="0" max="1000" step="0.1" value="0" />
+</div>
+
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    const textInput = document.getElementById('textToSpeech');
+    const speakButton = document.getElementById('textToSpeechButton');
+    const volumeControl = document.getElementById('volume');
+    const speedControl = document.getElementById('speed');
+    const pitchControl = document.getElementById('pitch');
+    const filterFrequencyControl = document.getElementById('filterFrequency');
+    const delayTimeControl = document.getElementById('delayTime');
+    const chorusDepthControl = document.getElementById('chorusDepth');
+    const reverbTimeControl = document.getElementById('reverbTime');
+
+    // Web Audio API Setup
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    const gainNode = audioCtx.createGain();
+    const filterNode = audioCtx.createBiquadFilter();
+    const delayNode = audioCtx.createDelay();
+    const chorusNode = audioCtx.createGain();  // Chorus effect
+    const reverbNode = audioCtx.createConvolver();  // Reverb effect
+
+    // Set up filter
+    filterNode.type = 'lowpass'; // Filtro passa-baixa
+    filterNode.frequency.value = parseFloat(filterFrequencyControl.value);
+    gainNode.connect(filterNode);
+    filterNode.connect(audioCtx.destination);
+
+    // Set up delay
+    delayNode.delayTime.value = parseFloat(delayTimeControl.value) / 1000;
+    filterNode.connect(delayNode);
+    delayNode.connect(audioCtx.destination);
+
+    // Set up chorus (using a gain node with a vibrato effect for simplicity)
+    chorusNode.gain.value = parseFloat(chorusDepthControl.value);
+    delayNode.connect(chorusNode);
+    chorusNode.connect(audioCtx.destination);
+
+    // Set up reverb (using an empty impulse response for now)
+    // You would need an actual impulse response file for a realistic reverb.
+    fetch('path_to_reverb_impulse.wav')  // You can replace this URL with an actual reverb file
+      .then(response => response.arrayBuffer())
+      .then(data => audioCtx.decodeAudioData(data))
+      .then(buffer => {
+        reverbNode.buffer = buffer;
+        delayNode.connect(reverbNode);
+        reverbNode.connect(audioCtx.destination);
+      });
+
+    // Modulação de controle
+    volumeControl.addEventListener('input', () => {
+      gainNode.gain.value = volumeControl.value;
+    });
+
+    speedControl.addEventListener('input', () => {
+      speechSynthesis.cancel(); // Cancel any ongoing speech synthesis
+      speechSynthesis.speak(createUtterance(textInput.value)); // Adjust the rate dynamically
+    });
+
+    pitchControl.addEventListener('input', () => {
+      speechSynthesis.cancel(); // Cancel any ongoing speech synthesis
+      speechSynthesis.speak(createUtterance(textInput.value)); // Adjust the pitch dynamically
+    });
+
+    // Modulação de efeitos
+    filterFrequencyControl.addEventListener('input', () => {
+      filterNode.frequency.value = filterFrequencyControl.value;
+    });
+
+    delayTimeControl.addEventListener('input', () => {
+      delayNode.delayTime.value = delayTimeControl.value / 1000;
+    });
+
+    chorusDepthControl.addEventListener('input', () => {
+      chorusNode.gain.value = chorusDepthControl.value;
+    });
+
+    reverbTimeControl.addEventListener('input', () => {
+      // Implement reverb changes based on the control
+      // You can replace this with your own reverb logic based on impulse response files
+    });
+
+    // Função de síntese de fala com os controles de velocidade e tom
+    function createUtterance(text) {
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.volume = parseFloat(volumeControl.value);
+      utterance.rate = parseFloat(speedControl.value);
+      utterance.pitch = parseFloat(pitchControl.value);
+      return utterance;
+    }
+
+    speakButton.addEventListener('click', () => {
+      const text = textInput.value.trim();
+      if (!text) return alert("Digite algo para converter.");
+
+      const utterance = createUtterance(text);
+      speechSynthesis.speak(utterance);
+    });
+  });
+</script>
+
+
+
+
+    </div>
+
+</body>
+</html>
